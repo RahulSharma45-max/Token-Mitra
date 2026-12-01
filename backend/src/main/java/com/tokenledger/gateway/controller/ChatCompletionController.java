@@ -4,6 +4,7 @@ package com.tokenledger.gateway.controller;
 import com.tokenledger.gateway.GatewayRequestContext;
 import com.tokenledger.gateway.dto.ChatCompletionRequest;
 import com.tokenledger.gateway.dto.ChatCompletionResponse;
+import com.tokenledger.provider.AIProvider;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -24,14 +25,21 @@ public class ChatCompletionController {
     private static final Logger log =
             LoggerFactory.getLogger(ChatCompletionController.class);
 
+    private final AIProvider aiProvider;
+
+    public ChatCompletionController(AIProvider aiProvider) {
+        this.aiProvider = aiProvider;
+    }
+
     @PostMapping("/completions")
     public ResponseEntity<ChatCompletionResponse> createCompletion(
             @RequestBody @Valid ChatCompletionRequest request,
             HttpServletRequest httpRequest) {
 
         GatewayRequestContext context =
-                (GatewayRequestContext) httpRequest.getAttribute("gatewayRequestContext");
-                //System.out.println("DEBUG: Gateway context = " + context);
+                (GatewayRequestContext) httpRequest.getAttribute(
+                        "gatewayRequestContext"
+                );
 
         log.info(
                 "Processing request for organizationId={}, apiKeyId={}, environment={}",
@@ -39,6 +47,9 @@ public class ChatCompletionController {
                 context.apiKeyId(),
                 context.environment()
         );
+
+        // Send the user's messages to the configured AI provider.
+        String aiResponse = aiProvider.generateResponse(request);
 
         ChatCompletionResponse response = new ChatCompletionResponse(
                 "chatcmpl-" + UUID.randomUUID(),
@@ -50,7 +61,7 @@ public class ChatCompletionController {
                                 0,
                                 new ChatCompletionResponse.Message(
                                         "assistant",
-                                        "This is a mock response from TokenLedger Gateway. Real AI provider integration is coming soon."
+                                        aiResponse
                                 ),
                                 "stop"
                         )
