@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import com.tokenledger.provider.AIProviderResponse;
+import com.tokenledger.usage.service.AIUsageService;
 
 @RestController
 @RequestMapping("/v1/chat")
@@ -27,10 +28,15 @@ public class ChatCompletionController {
             LoggerFactory.getLogger(ChatCompletionController.class);
 
     private final AIProvider aiProvider;
+    private final AIUsageService aiUsageService;
 
-    public ChatCompletionController(AIProvider aiProvider) {
-        this.aiProvider = aiProvider;
-    }
+    public ChatCompletionController(
+        AIProvider aiProvider,
+        AIUsageService aiUsageService
+) {
+    this.aiProvider = aiProvider;
+    this.aiUsageService = aiUsageService;
+}
 
     @PostMapping("/completions")
     public ResponseEntity<ChatCompletionResponse> createCompletion(
@@ -51,6 +57,11 @@ public class ChatCompletionController {
 
         // Send the user's messages to the configured AI provider.
         AIProviderResponse aiResponse = aiProvider.generateResponse(request);
+        aiUsageService.recordUsage(
+        context,
+        request.model(),
+        aiResponse
+);
 
         ChatCompletionResponse response = new ChatCompletionResponse(
         "chatcmpl-" + UUID.randomUUID(),
