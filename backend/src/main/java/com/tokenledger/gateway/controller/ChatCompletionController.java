@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import com.tokenledger.provider.AIProviderResponse;
 
 @RestController
 @RequestMapping("/v1/chat")
@@ -49,25 +50,29 @@ public class ChatCompletionController {
         );
 
         // Send the user's messages to the configured AI provider.
-        String aiResponse = aiProvider.generateResponse(request);
+        AIProviderResponse aiResponse = aiProvider.generateResponse(request);
 
         ChatCompletionResponse response = new ChatCompletionResponse(
-                "chatcmpl-" + UUID.randomUUID(),
-                "chat.completion",
-                Instant.now().getEpochSecond(),
-                request.model(),
-                List.of(
-                        new ChatCompletionResponse.Choice(
-                                0,
-                                new ChatCompletionResponse.Message(
-                                        "assistant",
-                                        aiResponse
-                                ),
-                                "stop"
-                        )
-                ),
-                new ChatCompletionResponse.Usage(10, 20, 30)
-        );
+        "chatcmpl-" + UUID.randomUUID(),
+        "chat.completion",
+        Instant.now().getEpochSecond(),
+        request.model(),
+        List.of(
+                new ChatCompletionResponse.Choice(
+                        0,
+                        new ChatCompletionResponse.Message(
+                                "assistant",
+                                aiResponse.content()
+                        ),
+                        "stop"
+                )
+        ),
+        new ChatCompletionResponse.Usage(
+                aiResponse.promptTokens(),
+                aiResponse.completionTokens(),
+                aiResponse.totalTokens()
+        )
+);
 
         return ResponseEntity.ok(response);
     }

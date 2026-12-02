@@ -14,25 +14,23 @@ public class OllamaProvider implements AIProvider {
     private final RestClient restClient;
     private final AIProperties aiProperties;
 
-    
-public OllamaProvider(AIProperties aiProperties) {
+    public OllamaProvider(AIProperties aiProperties) {
 
-    if (!"ollama".equalsIgnoreCase(aiProperties.provider())) {
-        throw new IllegalStateException(
-                "Unsupported AI provider: " + aiProperties.provider()
-        );
+        if (!"ollama".equalsIgnoreCase(aiProperties.provider())) {
+            throw new IllegalStateException(
+                    "Unsupported AI provider: " + aiProperties.provider()
+            );
+        }
+
+        this.aiProperties = aiProperties;
+
+        this.restClient = RestClient.builder()
+                .baseUrl(aiProperties.ollama().baseUrl())
+                .build();
     }
 
-    this.aiProperties = aiProperties;
-
-    this.restClient = RestClient.builder()
-            .baseUrl(aiProperties.ollama().baseUrl())
-            .build();
-}
-
-
     @Override
-    public String generateResponse(ChatCompletionRequest request) {
+    public AIProviderResponse generateResponse(ChatCompletionRequest request) {
 
         OllamaRequest ollamaRequest = new OllamaRequest(
                 aiProperties.ollama().model(),
@@ -57,7 +55,18 @@ public OllamaProvider(AIProperties aiProperties) {
             );
         }
 
-        return response.message().content();
+        if (response.promptEvalCount() == null
+                || response.evalCount() == null) {
+            throw new IllegalStateException(
+                    "Ollama did not return token usage information"
+            );
+        }
+
+        return new AIProviderResponse(
+                response.message().content(),
+                response.promptEvalCount(),
+                response.evalCount()
+        );
     }
 
     private record OllamaRequest(
@@ -72,6 +81,16 @@ public OllamaProvider(AIProperties aiProperties) {
     ) {}
 
     private record OllamaResponse(
-            OllamaMessage message
-    ) {}
+            OllamaMessage message,
+            Integer prompt_eval_count,
+            Integer eval_count
+    ) {
+        public Integer promptEvalCount() {
+            return prompt_eval_count;
+        }
+
+        public Integer evalCount() {
+            return eval_count;
+        }
+    }
 }
