@@ -1,3 +1,4 @@
+
 package com.tokenledger.provider;
 
 import com.tokenledger.gateway.dto.ChatCompletionRequest;
@@ -11,16 +12,30 @@ import java.util.List;
 public class OllamaProvider implements AIProvider {
 
     private final RestClient restClient;
+    private final AIProperties aiProperties;
 
-    public OllamaProvider() {
-        this.restClient = RestClient.create();
+    
+public OllamaProvider(AIProperties aiProperties) {
+
+    if (!"ollama".equalsIgnoreCase(aiProperties.provider())) {
+        throw new IllegalStateException(
+                "Unsupported AI provider: " + aiProperties.provider()
+        );
     }
+
+    this.aiProperties = aiProperties;
+
+    this.restClient = RestClient.builder()
+            .baseUrl(aiProperties.ollama().baseUrl())
+            .build();
+}
+
 
     @Override
     public String generateResponse(ChatCompletionRequest request) {
 
         OllamaRequest ollamaRequest = new OllamaRequest(
-                "qwen2.5:1.5b",
+                aiProperties.ollama().model(),
                 request.messages().stream()
                         .map(message -> new OllamaMessage(
                                 message.role(),
@@ -31,7 +46,7 @@ public class OllamaProvider implements AIProvider {
         );
 
         OllamaResponse response = restClient.post()
-                .uri("http://localhost:11434/api/chat")
+                .uri("/api/chat")
                 .body(ollamaRequest)
                 .retrieve()
                 .body(OllamaResponse.class);
