@@ -3,6 +3,7 @@ package com.tokenledger.usage.entity;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "ai_usage_records")
@@ -30,6 +31,9 @@ public class AIUsageRecord {
     @Column(nullable = false)
     private Integer totalTokens;
 
+    @Column(nullable = false, precision = 20, scale = 12)
+    private BigDecimal cost;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -37,20 +41,22 @@ public class AIUsageRecord {
     }
 
     public AIUsageRecord(
-            Long organizationId,
-            Long apiKeyId,
-            String model,
-            Integer promptTokens,
-            Integer completionTokens,
-            Integer totalTokens
-    ) {
-        this.organizationId = organizationId;
-        this.apiKeyId = apiKeyId;
-        this.model = model;
-        this.promptTokens = promptTokens;
-        this.completionTokens = completionTokens;
-        this.totalTokens = totalTokens;
-    }
+        Long organizationId,
+        Long apiKeyId,
+        String model,
+        Integer promptTokens,
+        Integer completionTokens,
+        Integer totalTokens,
+        BigDecimal cost
+) {
+    this.organizationId = organizationId;
+    this.apiKeyId = apiKeyId;
+    this.model = model;
+    this.promptTokens = promptTokens;
+    this.completionTokens = completionTokens;
+    this.totalTokens = totalTokens;
+    this.cost = cost;
+}
 
     @PrePersist
     protected void onCreate() {
@@ -88,4 +94,7 @@ public class AIUsageRecord {
     public Instant getCreatedAt() {
         return createdAt;
     }
+    public BigDecimal getCost() {
+    return cost;
+}
 }
