@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Map;
 import java.math.BigDecimal;
+import java.time.Instant;
 
 public interface AIUsageRepository
         extends JpaRepository<AIUsageRecord, Long> {
@@ -69,5 +70,17 @@ List<Map<String, Object>> getUsageGroupedByModel(
 """)
 BigDecimal sumCostByOrganizationId(
         @Param("organizationId") Long organizationId
+);
+@Query("""
+    SELECT COALESCE(SUM(u.cost), 0)
+    FROM AIUsageRecord u
+    WHERE u.organizationId = :organizationId
+      AND u.createdAt >= :start
+      AND u.createdAt < :end
+""")
+BigDecimal sumCostByOrganizationIdAndDateRange(
+        @Param("organizationId") Long organizationId,
+        @Param("start") Instant start,
+        @Param("end") Instant end
 );
 }

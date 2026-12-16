@@ -8,6 +8,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 public record ChatCompletionRequest(
 
@@ -20,6 +22,8 @@ public record ChatCompletionRequest(
 
         Double temperature,
 
+        @Min(value = 1, message = "max_tokens must be at least 1")
+        @Max(value = 512, message = "max_tokens cannot exceed 512")
         Integer max_tokens
 
 ) {

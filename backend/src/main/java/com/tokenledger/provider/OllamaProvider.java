@@ -2,7 +2,6 @@
 package com.tokenledger.provider;
 
 import com.tokenledger.gateway.dto.ChatCompletionRequest;
-
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -10,6 +9,8 @@ import java.util.List;
 
 @Service
 public class OllamaProvider implements AIProvider {
+
+    private static final int DEFAULT_MAX_TOKENS = 512;
 
     private final RestClient restClient;
     private final AIProperties aiProperties;
@@ -32,6 +33,10 @@ public class OllamaProvider implements AIProvider {
     @Override
     public AIProviderResponse generateResponse(ChatCompletionRequest request) {
 
+        int maxTokens = request.max_tokens() != null
+                ? request.max_tokens()
+                : DEFAULT_MAX_TOKENS;
+
         OllamaRequest ollamaRequest = new OllamaRequest(
                 aiProperties.ollama().model(),
                 request.messages().stream()
@@ -40,7 +45,8 @@ public class OllamaProvider implements AIProvider {
                                 message.content()
                         ))
                         .toList(),
-                false
+                false,
+                new OllamaOptions(maxTokens)
         );
 
         OllamaResponse response = restClient.post()
@@ -72,7 +78,12 @@ public class OllamaProvider implements AIProvider {
     private record OllamaRequest(
             String model,
             List<OllamaMessage> messages,
-            boolean stream
+            boolean stream,
+            OllamaOptions options
+    ) {}
+
+    private record OllamaOptions(
+            int num_predict
     ) {}
 
     private record OllamaMessage(

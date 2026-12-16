@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import java.util.stream.Collectors;
+import com.tokenledger.wallet.exception.InsufficientWalletBalanceException;
+import com.tokenledger.wallet.exception.SpendingLimitExceededException;
 
 
 @RestControllerAdvice
@@ -75,5 +77,32 @@ public ResponseEntity<Map<String, String>> handleResourceConflict(
     return ResponseEntity
             .status(HttpStatus.CONFLICT)
             .body(Map.of("error", exception.getMessage()));
+}
+@ExceptionHandler(InsufficientWalletBalanceException.class)
+public ResponseEntity<Map<String, Object>> handleInsufficientBalance(
+        InsufficientWalletBalanceException exception) {
+
+    return ResponseEntity
+            .status(HttpStatus.PAYMENT_REQUIRED)
+            .body(Map.of(
+                    "timestamp", Instant.now(),
+                    "status", HttpStatus.PAYMENT_REQUIRED.value(),
+                    "error", "Payment Required",
+                    "message", exception.getMessage()
+            ));
+}
+
+@ExceptionHandler(SpendingLimitExceededException.class)
+public ResponseEntity<Map<String, Object>> handleSpendingLimitExceeded(
+        SpendingLimitExceededException exception) {
+
+    return ResponseEntity
+            .status(HttpStatus.TOO_MANY_REQUESTS)
+            .body(Map.of(
+                    "timestamp", Instant.now(),
+                    "status", HttpStatus.TOO_MANY_REQUESTS.value(),
+                    "error", "Spending Limit Exceeded",
+                    "message", exception.getMessage()
+            ));
 }
 }
