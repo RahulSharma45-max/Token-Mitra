@@ -105,4 +105,17 @@ public ResponseEntity<Map<String, Object>> handleSpendingLimitExceeded(
                     "message", exception.getMessage()
             ));
 }
+@ExceptionHandler(IllegalArgumentException.class)
+public ResponseEntity<Map<String, Object>> handleIllegalArgument(
+        IllegalArgumentException exception) {
+
+    return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(Map.of(
+                    "timestamp", Instant.now(),
+                    "status", HttpStatus.BAD_REQUEST.value(),
+                    "error", "Bad Request",
+                    "message", exception.getMessage()
+            ));
+}
 }

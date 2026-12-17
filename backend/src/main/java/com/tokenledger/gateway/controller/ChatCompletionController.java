@@ -70,58 +70,24 @@ public class ChatCompletionController {
                 context.environment()
         );
 
-        // Step 1: Estimate maximum request cost.
+        // Step 1: Estimate the maximum expected request cost.
         var estimatedCost = costEstimator.estimateCost(request);
 
-        // Step 2: Reserve wallet funds.
+        // Step 2: Reserve wallet funds before calling the AI provider.
         WalletReservation reservation = reservationService.reserve(
                 context.organizationId(),
                 estimatedCost
         );
 
+        AIProviderResponse aiResponse;
+
+        // Step 3: Generate the AI response.
         try {
-
-            // Step 3: Call configured AI provider.
-            AIProviderResponse aiResponse =
-                    aiProvider.generateResponse(request);
-
-            // Step 4 and 5: Persist usage and settle wallet atomically.
-            billingService.recordAndSettle(
-                    context,
-                    request.model(),
-                    aiResponse,
-                    reservation.getReferenceId()
-            );
-
-            // Step 6: Build OpenAI-compatible response.
-            ChatCompletionResponse response =
-                    new ChatCompletionResponse(
-                            "chatcmpl-" + UUID.randomUUID(),
-                            "chat.completion",
-                            Instant.now().getEpochSecond(),
-                            request.model(),
-                            List.of(
-                                    new ChatCompletionResponse.Choice(
-                                            0,
-                                            new ChatCompletionResponse.Message(
-                                                    "assistant",
-                                                    aiResponse.content()
-                                            ),
-                                            "stop"
-                                    )
-                            ),
-                            new ChatCompletionResponse.Usage(
-                                    aiResponse.promptTokens(),
-                                    aiResponse.completionTokens(),
-                                    aiResponse.totalTokens()
-                            )
-                    );
-
-            return ResponseEntity.ok(response);
+            aiResponse = aiProvider.generateResponse(request);
 
         } catch (RuntimeException exception) {
 
-            // Step 7: Release reserved funds if inference or billing fails.
+            // Release funds only when AI inference fails.
             try {
                 settlementService.release(
                         reservation.getReferenceId()
@@ -140,5 +106,40 @@ public class ChatCompletionController {
 
             throw exception;
         }
+
+        // Step 4: Record actual usage and settle the reservation.
+        // If billing fails, do NOT release the reservation.
+        // Keep it active for reconciliation.
+        billingService.recordAndSettle(
+                context,
+                request.model(),
+                aiResponse,
+                reservation.getReferenceId()
+        );
+
+        // Step 5: Construct the OpenAI-compatible response.
+        ChatCompletionResponse response = new ChatCompletionResponse(
+                "chatcmpl-" + UUID.randomUUID(),
+                "chat.completion",
+                Instant.now().getEpochSecond(),
+                request.model(),
+                List.of(
+                        new ChatCompletionResponse.Choice(
+                                0,
+                                new ChatCompletionResponse.Message(
+                                        "assistant",
+                                        aiResponse.content()
+                                ),
+                                "stop"
+                        )
+                ),
+                new ChatCompletionResponse.Usage(
+                        aiResponse.promptTokens(),
+                        aiResponse.completionTokens(),
+                        aiResponse.totalTokens()
+                )
+        );
+
+        return ResponseEntity.ok(response);
     }
 }

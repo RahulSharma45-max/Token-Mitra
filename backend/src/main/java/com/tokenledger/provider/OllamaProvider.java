@@ -1,7 +1,7 @@
-
 package com.tokenledger.provider;
 
 import com.tokenledger.gateway.dto.ChatCompletionRequest;
+
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -33,12 +33,22 @@ public class OllamaProvider implements AIProvider {
     @Override
     public AIProviderResponse generateResponse(ChatCompletionRequest request) {
 
+        String configuredModel = aiProperties.ollama().model();
+
+        // Prevent model and pricing mismatches.
+        if (!configuredModel.equals(request.model())) {
+            throw new IllegalArgumentException(
+                    "Requested model is not available. Configured model: "
+                            + configuredModel
+            );
+        }
+
         int maxTokens = request.max_tokens() != null
                 ? request.max_tokens()
                 : DEFAULT_MAX_TOKENS;
 
         OllamaRequest ollamaRequest = new OllamaRequest(
-                aiProperties.ollama().model(),
+                configuredModel,
                 request.messages().stream()
                         .map(message -> new OllamaMessage(
                                 message.role(),
